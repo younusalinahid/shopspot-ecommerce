@@ -17,9 +17,9 @@ import {useSiteContent} from '../../hooks/useSiteContent';
 import {useLanguage} from '../../context/LanguageContext';
 import {isDhaka} from '../../utils/isDhaka';
 
-const stripePromise = loadStripe(
-    process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY
-);
+// Without a publishable key Stripe throws and crashes the page; COD still works without it.
+const stripeKey = process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = stripeKey ? loadStripe(stripeKey) : null;
 
 const EMPTY_ADDR = {
     fullName: '', email: '', phone: '', addressLine: '',

@@ -104,7 +104,6 @@ services:
     environment:
       - CHOKIDAR_USEPOLLING=true
       - WATCHPACK_POLLING=true
-      - REACT_APP_STRIPE_PUBLISHABLE_KEY=
       - REACT_APP_API_URL=http://localhost:8080
     volumes:
       - ./ecommerce-frontend/src:/app/src
