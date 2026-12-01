@@ -7,7 +7,7 @@
 #    ports:
 #      - "3306:3306"
 #    volumes:
-#      - ./ecommerce.sql:/docker-entrypoint-initdb.d/ecommerce.sql
+#      - ./shopspot-database.sql:/docker-entrypoint-initdb.d/shopspot-database.sql
 #      - mysql_data:/var/lib/mysql
 #    healthcheck:
 #      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
@@ -47,16 +47,52 @@
 #volumes:
 #  mysql_data:
 services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ecommerce
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./shopspot-database.sql:/docker-entrypoint-initdb.d/shopspot-database.sql
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
   backend:
     build: ./ecommerce-backend
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-19dd91b7-shopspot-online.g.aivencloud.com:21335/shopspot?sslMode=REQUIRED&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: avnadmin
-      SPRING_DATASOURCE_PASSWORD: ${AIVEN_DB_PASSWORD}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ecommerce?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      FACEBOOK_CLIENT_ID: ${FACEBOOK_CLIENT_ID:-not-configured}
+      FACEBOOK_CLIENT_SECRET: ${FACEBOOK_CLIENT_SECRET:-not-configured}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      AI_API_URL: ${AI_API_URL:-https://api.groq.com/openai/v1/chat/completions}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@gmail.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:3000}
+      APP_BACKEND_URL: ${APP_BACKEND_URL:-http://localhost:8080}
       CORS_ALLOWED_ORIGINS: http://localhost:3000
     restart: on-failure
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   frontend:
     build: ./ecommerce-frontend
@@ -71,3 +107,6 @@ services:
       - ./ecommerce-frontend/src:/app/src
     depends_on:
       - backend
+
+volumes:
+  mysql_data:
